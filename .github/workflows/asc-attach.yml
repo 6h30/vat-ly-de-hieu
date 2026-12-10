@@ -1,0 +1,68 @@
+name: ASC review attachment
+# Takes a screen recording shared on Drive, trims and shrinks it, and adds it to App Review Information. Never submits.
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: "App Store Connect app id"
+        required: true
+      drive_id:
+        description: "Google Drive file id of the recording"
+        required: true
+      md5:
+        description: "MD5 the downloaded recording must have"
+        required: true
+      seconds:
+        description: "Keep this many seconds from the start"
+        required: true
+      file_name:
+        description: "Name of the attachment, e.g. demo.mp4"
+        required: true
+      segments:
+        description: "Optional: keep only these ranges, e.g. 0-55,130-150"
+        required: false
+        default: ''
+      check_only:
+        description: "Only list the attachments and their state"
+        required: false
+        default: ''
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and trim the recording
+        if: ${{ inputs.check_only == '' }}
+        env:
+          DRIVE_ID: ${{ inputs.drive_id }}
+          MD5: ${{ inputs.md5 }}
+          SECONDS_KEPT: ${{ inputs.seconds }}
+          FILE_NAME: ${{ inputs.file_name }}
+          SEGMENTS: ${{ inputs.segments }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          curl -fsSL -o "$RUNNER_TEMP/raw.mp4" "https://drive.usercontent.google.com/download?id=${DRIVE_ID}&export=download&confirm=t"
+          echo "${MD5}  $RUNNER_TEMP/raw.mp4" | md5sum -c -
+          if [ -n "$SEGMENTS" ]; then
+            SEL=$(echo "$SEGMENTS" | awk -F, '{for(i=1;i<=NF;i++){split($i,a,"-");printf "%sbetween(t,%s,%s)",(i>1?"+":""),a[1],a[2]}}')
+            ffmpeg -v error -i "$RUNNER_TEMP/raw.mp4" -vf "select='$SEL',setpts=N/FRAME_RATE/TB,scale=540:-2,fps=24" -af "aselect='$SEL',asetpts=N/SR/TB" -c:v libx264 -crf 33 -pix_fmt yuv420p -c:a aac -b:a 48k -movflags +faststart -map_metadata -1 "$RUNNER_TEMP/$(basename "$FILE_NAME")"
+          else
+            ffmpeg -v error -i "$RUNNER_TEMP/raw.mp4" -t "$SECONDS_KEPT" -vf "scale=540:-2,fps=24" -c:v libx264 -crf 35 -pix_fmt yuv420p -c:a aac -b:a 48k -movflags +faststart -map_metadata -1 "$RUNNER_TEMP/$(basename "$FILE_NAME")"
+          fi
+          echo "FILE=$RUNNER_TEMP/$(basename "$FILE_NAME")" >> "$GITHUB_ENV"
+      - name: Prepare the key
+        env:
+          P: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          printf '%s' "$P" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Attach it
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_ID: ${{ inputs.app_id }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: node .github/scripts/asc-attach.mjs
