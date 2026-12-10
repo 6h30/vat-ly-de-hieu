@@ -1,0 +1,20 @@
+{
+  "locale": "vi",
+  "version": "1.0.6",
+  "privacyUrl": "https://6h30.github.io/vat-ly-de-hieu/privacy.html",
+  "supportUrl": "https://github.com/6h30/vat-ly-de-hieu/issues",
+  "copyright": "2026 Duyen Ho Thi My",
+  "ios": {
+    "subtitle": "28 mô phỏng vật lý THCS",
+    "promo": "",
+    "keywords": "vật lý,THCS,mô phỏng,thí nghiệm,học tập,cơ học,điện học,quang học,nhiệt học,physics",
+    "description": "Vật lý dễ hiểu giúp thầy cô minh hoạ bài giảng và giúp học sinh tự khám phá các hiện tượng vật lý bằng mô phỏng tương tác. Ứng dụng chạy hoàn toàn ngoại tuyến.\n\n28 bài học chia theo bốn phần:\n• Cơ học: đòn bẩy, lực đẩy Ác-si-mét, tốc độ, áp suất, áp suất chất lỏng, mặt phẳng nghiêng, chuyển hoá cơ năng.\n• Nhiệt học: chuyển động phân tử, nóng chảy và sôi, nở vì nhiệt, dẫn nhiệt, đối lưu, cân bằng nhiệt, bay hơi.\n• Điện học: định luật Ôm, mạch nối tiếp và song song, hai loại điện tích, điện trở dây dẫn, công suất điện, định luật Jun – Len-xơ, cảm ứng điện từ.\n• Quang học: phản xạ và khúc xạ, thấu kính, bóng tối và bóng nửa tối, gương phẳng, lăng kính, trộn màu ánh sáng, mắt cận và mắt lão.\n\nChuyển đổi giữa tiếng Việt và tiếng Anh ngay trong ứng dụng.\n\nMỗi bài có:\n• Mô phỏng chuyển động: kéo thanh trượt để thay đổi đại lượng và thấy ngay kết quả.\n• Bảng số liệu và công thức cập nhật theo từng thay đổi.\n• Câu hỏi gợi mở và phần kết luận để thầy cô dẫn dắt bài giảng.\n• Ba ví dụ thực tế gần gũi trong đời sống.\n\nDành cho thầy cô và học sinh THCS (lớp 6 đến lớp 9). Chạy tốt trên điện thoại và máy tính bảng.\n\nỨng dụng miễn phí, không quảng cáo, không tài khoản, không thu thập dữ liệu và không xin quyền truy cập nào.",
+    "whatsNew": "",
+    "reviewNotes": "No account or sign-in. The app works fully offline and collects no data. No ads, no in-app purchases, no external links. It contains 28 interactive physics simulations in four groups (Mechanics, Heat, Electricity, Optics): pick a group and a lesson at the top, then drag the sliders to change the values. The globe button switches between Vietnamese and English.",
+    "primaryCategory": "EDUCATION",
+    "secondaryCategory": "",
+    "ageRating": null,
+    "thirdPartyContent": null
+  },
+  "iap": []
+}

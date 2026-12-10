@@ -1,0 +1,41 @@
+name: ASC fill store listing
+# Fills the App Store Connect record from store/store.json and store/shots. Never submits for review.
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: "App Store Connect app id"
+        required: true
+      build_number:
+        description: "Build to attach (empty: attach nothing)"
+        default: ""
+      copy_from_app:
+        description: "Another app id to copy the review contact from"
+        default: ""
+      overwrite_notes:
+        description: "Replace review notes that already exist"
+        type: boolean
+        default: false
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare the key
+        env:
+          P: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          printf '%s' "$P" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Fill
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_ID: ${{ inputs.app_id }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          COPY_FROM_APP: ${{ inputs.copy_from_app }}
+          OVERWRITE_NOTES: ${{ inputs.overwrite_notes }}
+        run: node .github/scripts/asc-fill.mjs
