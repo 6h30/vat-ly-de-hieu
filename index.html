@@ -1015,6 +1015,20 @@ function applyStatic(){document.documentElement.lang=LANG;document.title=LANG===
 function setLang(l){LANG=l;try{localStorage.setItem('vldh-lang',l);}catch(e){}TC.clear();applyStatic();buildNav();$('mtabs').innerHTML='';open(cur.id,true);markSeen(false);}
 $('lang').onclick=$('lang2').onclick=()=>setLang(LANG==='vi'?'en':'vi');
 applyStatic();buildNav();setNavH();open(location.hash.slice(1));markSeen(false);requestAnimationFrame(frame);
+/* Quảng cáo banner đáy: chỉ trong app Android (AdMob). Web và iOS không có. ID dưới đây là ID thử của Google; workflow dựng bản Android thay bằng ID thật. */
+const ADMOB_BANNER='ca-app-pub-3940256099942544/9214589741';
+(async function(){
+  try{
+    const C=window.Capacitor;
+    if(!C||!C.isNativePlatform||!C.isNativePlatform()||C.getPlatform()!=='android')return;
+    const A=C.Plugins&&C.Plugins.AdMob;if(!A)return;
+    const info=await A.requestConsentInfo({});
+    if(info.isConsentFormAvailable&&info.status==='REQUIRED')await A.showConsentForm();
+    await A.initialize({maxAdContentRating:'G',tagForChildDirectedTreatment:false,tagForUnderAgeOfConsent:true});
+    await A.showBanner({adId:ADMOB_BANNER,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADMOB_BANNER.indexOf('3940256099942544')>-1});
+  }catch(e){}
+})();
+
 </script>
 </body>
 </html>

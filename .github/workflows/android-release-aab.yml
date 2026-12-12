@@ -12,6 +12,12 @@ on:
       version_name:
         description: "Version name shown to people"
         default: "1.0.0"
+      admob_app_id:
+        description: "AdMob App ID (ca-app-pub-xxx~yyy). Leave empty to use Google's test ads"
+        default: ""
+      admob_banner_id:
+        description: "AdMob banner Ad Unit ID (ca-app-pub-xxx/yyy). Leave empty to use Google's test ads"
+        default: ""
 
 jobs:
   bundle:
@@ -33,6 +39,9 @@ jobs:
           mkdir -p app/www
           cp index.html icon-192.png icon-512.png app/www/
           cp -r img fonts app/www/
+          if [ -n "${{ inputs.admob_banner_id }}" ]; then
+            sed -i "s#ca-app-pub-3940256099942544/9214589741#${{ inputs.admob_banner_id }}#" app/www/index.html
+          fi
 
       - name: Create the Android project
         working-directory: app
@@ -59,6 +68,7 @@ jobs:
         env:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
+          ADMOB_APP_ID: ${{ inputs.admob_app_id }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: node patch-android.mjs

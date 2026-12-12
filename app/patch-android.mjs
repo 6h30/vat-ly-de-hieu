@@ -28,6 +28,18 @@ if (process.env.ANDROID_KEYSTORE_PATH) {
   console.log('No signing key given: the release bundle will be unsigned (fine for checking the build).');
 }
 fs.writeFileSync(file, s);
+
+// AdMob needs its App ID in the manifest. Default is Google's test App ID.
+const adAppId = process.env.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713';
+const manifestFile = 'android/app/src/main/AndroidManifest.xml';
+let m = fs.readFileSync(manifestFile, 'utf8');
+if (!m.includes('com.google.android.gms.ads.APPLICATION_ID')) {
+  if (!/<application[^>]*>/.test(m)) throw new Error('Could not find <application> in AndroidManifest.xml');
+  m = m.replace(/(<application[^>]*>)/, `$1
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adAppId}"/>`);
+  fs.writeFileSync(manifestFile, m);
+}
+console.log('AdMob app id:', adAppId.startsWith('ca-app-pub-3940256099942544') ? 'TEST' : 'real');
 console.log(`versionCode ${code}, versionName ${name}`);
 console.log('--- android/app/build.gradle (head) ---');
 console.log(s.split('\n').slice(0, 60).join('\n'));

@@ -4,6 +4,7 @@
   "private": true,
   "description": "Vật lý dễ hiểu: app Android và iOS bọc các mô phỏng vật lý THCS",
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/ios": "^8.0.0"
