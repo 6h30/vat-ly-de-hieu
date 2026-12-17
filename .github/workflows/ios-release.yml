@@ -40,6 +40,8 @@ jobs:
       - name: Create the iOS project
         working-directory: app
         run: |
+          # AdMob is for Android only: it must not end up in the iOS app
+          npm pkg delete dependencies.@capacitor-community/admob
           npm install
           npx cap add ios
           npx capacitor-assets generate --ios
