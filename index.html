@@ -87,6 +87,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--acc)}
 details p{margin:10px 0 0}
 :fullscreen nav{display:none}
 :fullscreen .app{grid-template-columns:1fr}
+.seg{display:none}
 .pn{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
 .pn .btn{flex:1;max-width:340px;padding:12px 14px;font-size:15px;min-height:46px}
 .pn .btn:disabled{opacity:.35;cursor:default}
@@ -117,6 +118,17 @@ details p{margin:10px 0 0}
   .stage{margin-bottom:12px}
   .stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,56px) + 6px);z-index:4;box-shadow:0 6px 14px rgba(23,32,51,.14)}
   input[type=range]{height:38px}
+  nav{transition:transform .22s}
+  .stage{transition:top .22s;scroll-margin-top:6px}
+  body.navoff nav{transform:translateY(-110%)}
+  body.navoff .stage{top:calc(env(safe-area-inset-top,0px) + 6px)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;padding:4px;border-radius:11px;background:#eef2f8}
+  .seg button{font:inherit;font-size:14px;font-weight:700;color:var(--mute);background:none;border:0;border-radius:8px;min-height:40px;cursor:pointer}
+  .seg button[aria-selected=true]{background:#fff;color:var(--acc);box-shadow:0 1px 4px rgba(23,32,51,.16)}
+  main:not([data-tab=lab]) .side{display:none}
+  main:not([data-tab=real]) .realc{display:none}
+  main:not([data-tab=qa]) .below{display:none}
+  main .realc,main .below{margin-top:0!important}
   .ctl label{font-size:16px}
   .pn .btn{font-size:14px}
 }
@@ -146,13 +158,13 @@ details p{margin:10px 0 0}
     </div>
     <div class="hero" id="picbox"><img id="pic" class="pic" alt="" decoding="async"><div class="chal"><span class="chip" data-t="Thử thách">Thử thách</span><span id="chal"></span></div></div>
     <div class="work">
-      <div class="card stage"><canvas id="cv"></canvas></div>
+      <div class="card stage"><canvas id="cv"></canvas><div class="seg" id="seg" role="tablist"><button type="button" role="tab" data-tab="lab">Thí nghiệm</button><button type="button" role="tab" data-tab="real">Thực tế</button><button type="button" role="tab" data-tab="qa">Câu hỏi</button></div></div>
       <div class="side">
         <div class="card box"><h3 data-t="Điều chỉnh">Điều chỉnh</h3><div id="ctl"></div></div>
         <div class="card box"><h3 data-t="Số liệu quan sát">Số liệu quan sát</h3><div id="read"></div></div>
       </div>
     </div>
-    <div class="card box" style="margin-top:16px"><h3 data-t="Trong thực tế">Trong thực tế</h3><div class="real" id="real"></div></div>
+    <div class="card box realc" style="margin-top:16px"><h3 data-t="Trong thực tế">Trong thực tế</h3><div class="real" id="real"></div></div>
     <div class="below">
       <div class="card box"><h3 data-t="Câu hỏi gợi mở">Câu hỏi gợi mở</h3><ol id="qs"></ol></div>
       <div class="card box"><h3 data-t="Kết luận">Kết luận</h3>
@@ -991,6 +1003,7 @@ function open(id,keep){cur=LESSONS.find(l=>l.id===id)||LESSONS[0];if(!keep){S={}
   {const i=LESSONS.indexOf(cur),p=LESSONS[i-1],n=LESSONS[i+1],pb=$('prev'),nb=$('next');
     pb.disabled=!p;pb.textContent=p?'← '+tr(p.title):'';pb.style.visibility=p?'':'hidden';pb.onclick=()=>{if(p){open(p.id);scrollTo(0,0);}};
     nb.disabled=!n;nb.textContent=n?tr(n.title)+' →':'';nb.style.visibility=n?'':'hidden';nb.onclick=()=>{if(n){open(n.id);scrollTo(0,0);}};}
+  setTab(keep?document.querySelector('main').dataset.tab||'lab':'lab');document.body.classList.remove('navoff');
   try{history.replaceState(null,'','#'+cur.id);}catch(e){}
   lastRead='';}
 function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;TK=r.width<520?1.3:1;const w=Math.max(100,Math.round(r.width*dpr));if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W);}scale=cv.width/W;}
@@ -1008,6 +1021,12 @@ function markSeen(add){if(add&&cur&&!seen.includes(cur.id)){seen.push(cur.id);tr
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('done',seen.includes(b.dataset.id)));
   $('prog').innerHTML=(LANG==='vi'?'Đã khám phá <b>':'Explored <b>')+seen.length+'/'+LESSONS.length+(LANG==='vi'?'</b> bài':'</b> lessons')+'<i><b style="width:'+Math.round(100*seen.length/LESSONS.length)+'%"></b></i>';}
 setInterval(()=>{if(cur&&!seen.includes(cur.id)&&!document.hidden&&Date.now()-t0>8000)markSeen(true);},1000);
+const SEG={lab:['Thí nghiệm','Experiment'],real:['Thực tế','Real life'],qa:['Câu hỏi','Questions']};
+function setTab(t){document.querySelector('main').dataset.tab=t;[...$('seg').children].forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===t);b.textContent=SEG[b.dataset.tab][LANG==='vi'?0:1];});}
+$('seg').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;const st=document.querySelector('.stage'),stuck=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top)+1;setTab(t);
+  if(stuck){const s=document.querySelector('.work').previousElementSibling;scrollTo(0,s.getBoundingClientRect().bottom+scrollY-parseFloat(getComputedStyle(st).top)+12);}};
+/* điện thoại: cuộn xuống thì ẩn thanh chọn bài, cuộn lên thì hiện lại */
+let lastY=0;addEventListener('scroll',()=>{const y=scrollY,d=y-lastY;if(Math.abs(d)<8)return;document.body.classList.toggle('navoff',d>0&&y>200);lastY=y;},{passive:true});
 function setNavH(){document.documentElement.style.setProperty('--navh',$('nav').offsetHeight+'px');}
 window.addEventListener('resize',setNavH);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight'&&!$('next').disabled)$('next').click();else if(e.key==='ArrowLeft'&&!$('prev').disabled)$('prev').click();});
@@ -1027,6 +1046,8 @@ const ADMOB_BANNER='ca-app-pub-3940256099942544/9214589741';
     const info=await A.requestConsentInfo({});
     if(info.isConsentFormAvailable&&info.status==='REQUIRED')await A.showConsentForm();
     await A.initialize({maxAdContentRating:'G',tagForChildDirectedTreatment:false,tagForUnderAgeOfConsent:true});
+    /* banner đè lên trang: chừa chỗ ở đáy đúng bằng chiều cao quảng cáo */
+    A.addListener('bannerAdSizeChanged',z=>{document.body.style.paddingBottom=(z&&z.height>0?z.height:0)+'px';});
     await A.showBanner({adId:ADMOB_BANNER,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADMOB_BANNER.indexOf('3940256099942544')>-1});
   }catch(e){}
 })();
