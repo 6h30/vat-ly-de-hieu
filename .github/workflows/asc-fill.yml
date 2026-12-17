@@ -1,5 +1,5 @@
 name: ASC fill store listing
-# Fills the App Store Connect record from store/store.json and store/shots. Never submits for review.
+# Fills the App Store Connect record from store/store.json and store/shots. Submits for review only if "submit" is ticked.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,10 @@ on:
       copy_from_app:
         description: "Another app id to copy the review contact from"
         default: ""
+      submit:
+        description: "Submit the version for App Review"
+        type: boolean
+        default: false
       overwrite_notes:
         description: "Replace review notes that already exist"
         type: boolean
@@ -37,5 +41,6 @@ jobs:
           APP_ID: ${{ inputs.app_id }}
           BUILD_NUMBER: ${{ inputs.build_number }}
           COPY_FROM_APP: ${{ inputs.copy_from_app }}
+          SUBMIT: ${{ inputs.submit }}
           OVERWRITE_NOTES: ${{ inputs.overwrite_notes }}
         run: node .github/scripts/asc-fill.mjs

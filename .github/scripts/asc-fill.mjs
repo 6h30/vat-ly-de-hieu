@@ -1,5 +1,5 @@
 // Fills the App Store Connect record through the API from store/store.json and store/shots/.
-// Safe to run again. Each step is isolated. It never submits the app for review.
+// Safe to run again. Each step is isolated. It submits for review only when SUBMIT is true.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +56,13 @@ let versionId, appInfoId, locId;
 
 const versions = (await api('GET', `/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10`)).data;
 for (const v of versions) console.log('version', v.attributes.versionString, v.attributes.appStoreState);
-const version = versions.find(v => EDITABLE.includes(v.attributes.appStoreState));
+let version = versions.find(v => EDITABLE.includes(v.attributes.appStoreState));
+// Create the next version only when store.json names one that does not exist yet.
+if (!version && STORE.version && !versions.some(v => v.attributes.versionString === STORE.version)) {
+  version = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: STORE.version }, relationships: { app: rel('apps', APP_ID) } } })).data;
+  versions.push(version);
+  console.log('created version', STORE.version);
+}
 // Never fall back to another version: that could be the one that is live or in review.
 if (!version) { console.log('No editable version: create the next version in App Store Connect first.'); process.exit(1); }
 versionId = version.id;
@@ -133,8 +139,13 @@ await step('App Review information', async () => {
 });
 
 if (BUILD_NUMBER) await step('attach build ' + BUILD_NUMBER, async () => {
-  const b = (await api('GET', `/v1/builds?filter[app]=${APP_ID}&filter[version]=${BUILD_NUMBER}&limit=5`)).data[0];
-  if (!b) throw new Error('build not found (still processing?)');
+  let b;
+  for (let i = 0; i < 60; i++) { // App Store Connect needs some minutes to process an upload
+    b = (await api('GET', `/v1/builds?filter[app]=${APP_ID}&filter[version]=${BUILD_NUMBER}&limit=5`)).data[0];
+    if (b && b.attributes.processingState !== 'PROCESSING') break;
+    await sleep(30000);
+  }
+  if (b?.attributes.processingState !== 'VALID') throw new Error('build not ready: ' + (b?.attributes.processingState || 'not found'));
   await api('PATCH', `/v1/appStoreVersions/${versionId}`, { data: { type: 'appStoreVersions', id: versionId, relationships: { build: rel('builds', b.id) } } });
 });
 
@@ -146,6 +157,17 @@ for (const item of STORE.iap || []) await step('in-app purchase ' + item.product
   const shot = await api('GET', `/v2/inAppPurchases/${found.id}/appStoreReviewScreenshot`).catch(() => null);
   if (!shot?.data && item.screenshot) await upload('inAppPurchaseAppStoreReviewScreenshots', 'inAppPurchaseV2', rel('inAppPurchases', found.id), item.screenshot);
 });
+
+if (process.env.SUBMIT === 'true') {
+  if (failed) console.log('== submit: skipped because an earlier step failed');
+  else await step('submit for review', async () => {
+    const open = (await api('GET', `/v1/reviewSubmissions?filter[app]=${APP_ID}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`)).data[0];
+    const sub = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', APP_ID) } } })).data;
+    await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', sub.id), appStoreVersion: rel('appStoreVersions', versionId) } } });
+    const r = await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+    console.log('   state', r.data.attributes.state);
+  });
+}
 
 console.log(failed ? `DONE with ${failed} failed step(s)` : 'DONE');
 process.exit(failed ? 1 : 0);
