@@ -114,14 +114,16 @@ details p{margin:10px 0 0}
   .mrow button.on{background:#fff;color:#172033;font-weight:700}
   main{padding:12px}
   h2{font-size:21px}
+  /* khung mô phỏng đứng yên một chỗ ngay dưới thanh chọn bài, phần còn lại cuộn bên dưới */
+  main{display:flex;flex-direction:column;padding-top:0}
   .work{display:contents}
-  .stage{margin-bottom:12px}
-  .stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,56px) + 6px);z-index:4;box-shadow:0 6px 14px rgba(23,32,51,.14)}
+  .stage{order:-3;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,56px));z-index:4;margin:0 -12px 12px;border-width:0 0 1px;border-radius:0;box-shadow:0 4px 10px rgba(23,32,51,.10)}
+  .head{order:-2}
+  .side{order:-1;margin-bottom:12px}
+  .pn{order:1}
+  .tools .btn{white-space:nowrap;padding:8px 10px}
+  main:not([data-tab=lab]) .head,main:not([data-tab=lab]) #picbox{display:none!important}
   input[type=range]{height:38px}
-  nav{transition:transform .22s}
-  .stage{transition:top .22s;scroll-margin-top:6px}
-  body.navoff nav{transform:translateY(-110%)}
-  body.navoff .stage{top:calc(env(safe-area-inset-top,0px) + 6px)}
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;padding:4px;border-radius:11px;background:#eef2f8}
   .seg button{font:inherit;font-size:14px;font-weight:700;color:var(--mute);background:none;border:0;border-radius:8px;min-height:40px;cursor:pointer}
   .seg button[aria-selected=true]{background:#fff;color:var(--acc);box-shadow:0 1px 4px rgba(23,32,51,.16)}
@@ -1003,7 +1005,7 @@ function open(id,keep){cur=LESSONS.find(l=>l.id===id)||LESSONS[0];if(!keep){S={}
   {const i=LESSONS.indexOf(cur),p=LESSONS[i-1],n=LESSONS[i+1],pb=$('prev'),nb=$('next');
     pb.disabled=!p;pb.textContent=p?'← '+tr(p.title):'';pb.style.visibility=p?'':'hidden';pb.onclick=()=>{if(p){open(p.id);scrollTo(0,0);}};
     nb.disabled=!n;nb.textContent=n?tr(n.title)+' →':'';nb.style.visibility=n?'':'hidden';nb.onclick=()=>{if(n){open(n.id);scrollTo(0,0);}};}
-  setTab(keep?document.querySelector('main').dataset.tab||'lab':'lab');document.body.classList.remove('navoff');
+  setTab(keep?document.querySelector('main').dataset.tab||'lab':'lab');
   try{history.replaceState(null,'','#'+cur.id);}catch(e){}
   lastRead='';}
 function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;TK=r.width<520?1.3:1;const w=Math.max(100,Math.round(r.width*dpr));if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W);}scale=cv.width/W;}
@@ -1023,10 +1025,7 @@ function markSeen(add){if(add&&cur&&!seen.includes(cur.id)){seen.push(cur.id);tr
 setInterval(()=>{if(cur&&!seen.includes(cur.id)&&!document.hidden&&Date.now()-t0>8000)markSeen(true);},1000);
 const SEG={lab:['Thí nghiệm','Experiment'],real:['Thực tế','Real life'],qa:['Câu hỏi','Questions']};
 function setTab(t){document.querySelector('main').dataset.tab=t;[...$('seg').children].forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===t);b.textContent=SEG[b.dataset.tab][LANG==='vi'?0:1];});}
-$('seg').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;const st=document.querySelector('.stage'),stuck=st.getBoundingClientRect().top<=parseFloat(getComputedStyle(st).top)+1;setTab(t);
-  if(stuck){const s=document.querySelector('.work').previousElementSibling;scrollTo(0,s.getBoundingClientRect().bottom+scrollY-parseFloat(getComputedStyle(st).top)+12);}};
-/* điện thoại: cuộn xuống thì ẩn thanh chọn bài, cuộn lên thì hiện lại */
-let lastY=0;addEventListener('scroll',()=>{const y=scrollY,d=y-lastY;if(Math.abs(d)<8)return;document.body.classList.toggle('navoff',d>0&&y>200);lastY=y;},{passive:true});
+$('seg').onclick=e=>{const t=e.target.dataset.tab;if(t){setTab(t);scrollTo(0,0);}};
 function setNavH(){document.documentElement.style.setProperty('--navh',$('nav').offsetHeight+'px');}
 window.addEventListener('resize',setNavH);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight'&&!$('next').disabled)$('next').click();else if(e.key==='ArrowLeft'&&!$('prev').disabled)$('prev').click();});
