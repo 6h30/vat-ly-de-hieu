@@ -94,7 +94,8 @@ details p{margin:10px 0 0}
 #next{margin-left:auto}
 @media(max-width:1000px){.work{grid-template-columns:1fr}.below{grid-template-columns:1fr}}
 @media(max-width:760px){
-  .app{grid-template-columns:1fr}
+  /* hàng đầu chỉ cao đúng bằng thanh chọn bài: nếu bị kéo giãn lúc mới mở app, --navh đo sai và khung mô phỏng che mất tiêu đề bài */
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   nav{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 8px;padding:8px 8px 8px 10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:visible}
   nav .bt,nav .prog,nav>.grp,nav>button{display:none}
   .langw{display:none}
@@ -1035,7 +1036,7 @@ function applyStatic(){document.documentElement.lang=LANG;document.title=LANG===
 function setLang(l){LANG=l;try{localStorage.setItem('vldh-lang',l);}catch(e){}TC.clear();applyStatic();buildNav();$('mtabs').innerHTML='';open(cur.id,true);markSeen(false);}
 $('lang').onclick=$('lang2').onclick=()=>setLang(LANG==='vi'?'en':'vi');
 applyStatic();buildNav();setNavH();open(location.hash.slice(1));markSeen(false);requestAnimationFrame(frame);
-/* Quảng cáo banner đáy: chỉ trong app Android (AdMob). Web và iOS không có. ID dưới đây là ID thử của Google; workflow dựng bản Android thay bằng ID thật. */
+/* Quảng cáo banner đáy: hiện đang tắt ở mọi bản. Chỉ chạy khi bản Android được dựng kèm thư viện AdMob (nhập cả hai mã AdMob lúc chạy workflow). ID dưới đây là ID thử của Google. */
 const ADMOB_BANNER='ca-app-pub-3940256099942544/9214589741';
 (async function(){
   try{

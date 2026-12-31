@@ -13,10 +13,10 @@ on:
         description: "Version name shown to people"
         default: "1.0.0"
       admob_app_id:
-        description: "AdMob App ID (ca-app-pub-xxx~yyy). Leave empty to use Google's test ads"
+        description: "AdMob App ID (ca-app-pub-xxx~yyy). Leave empty to build without ads"
         default: ""
       admob_banner_id:
-        description: "AdMob banner Ad Unit ID (ca-app-pub-xxx/yyy). Leave empty to use Google's test ads"
+        description: "AdMob banner Ad Unit ID (ca-app-pub-xxx/yyy). Leave empty to build without ads"
         default: ""
 
 jobs:
@@ -45,7 +45,14 @@ jobs:
 
       - name: Create the Android project
         working-directory: app
+        env:
+          ADMOB_APP_ID: ${{ inputs.admob_app_id }}
+          ADMOB_BANNER_ID: ${{ inputs.admob_banner_id }}
         run: |
+          # Ads are opt-in: unless both AdMob IDs are given, the ad library stays out of the app
+          if [ -z "$ADMOB_APP_ID" ] || [ -z "$ADMOB_BANNER_ID" ]; then
+            npm pkg delete dependencies.@capacitor-community/admob
+          fi
           npm install
           npx cap add android
           npx capacitor-assets generate --android
